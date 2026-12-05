@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- agy's quota notice no longer settles as a successful reply when the turn also ran thinking or tool calls: a subagent/agent with thinking or tools received `⚠ Individual quota reached. ... Resets in 3h41m42s.` as its final answer and pi provider failover never fired. After thought/tool activity, a start-anchored notice (<= 400 chars) carrying the agy signature ("upgrade your subscription to increase your limits"; Individual and Third-party copies) now settles as the retryable quota error, checked against the text emitted after the last non-text activity. Loose notices after activity and text-only turns keep their previous behavior, and the session binding stays untouched ([src/quota-notice.ts](src/quota-notice.ts), [src/provider.ts](src/provider.ts)).
+
 ## [1.20.1] - 2026-12-04
 
 ### Fixed
