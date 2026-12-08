@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- Assistant messages now carry `usage.cost` priced from the turn's reported token counts and the model's own `cost` (USD per 1M tokens: input, output, cacheRead, cacheWrite — e.g. set through pi's `modelOverrides.<id>.cost` in `models.json`), computed with pi-ai's `calculateCost` each time a usage frame lands. The cost was always zero before, so pi's stats showed nothing for Antigravity even when a price was configured. Token counts, estimates and the overflow clamp are untouched; with the shipped default price (all zeros) and for turns that report no usage the cost stays zero, as does error/aborted handling ([src/provider.ts](src/provider.ts), [tests/provider-usage-cost.test.ts](tests/provider-usage-cost.test.ts)).
+
 ## [1.21.3] - 2026-12-07
 
 ### Fixed

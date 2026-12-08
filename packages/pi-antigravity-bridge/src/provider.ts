@@ -30,6 +30,7 @@ import {
 	type ThinkingLevel,
 	type TranscriptContext,
 	type Usage,
+	calculateCost,
 } from "@earendil-works/pi-ai";
 import { createHash } from "node:crypto";
 import fs from "node:fs";
@@ -105,8 +106,10 @@ const sysCapWarned = new Set<string>();
  *  falls back to the anchor rule. */
 const steerCursors = new Map<string, { dispatchedAt: number; deliveredThrough: number }>();
 
-/** Zero-usage helper. agy doesn't expose token counts; pi's cost math gets
- *  zeros (we're not billing through this provider). */
+/** Zero-usage helper: the starting usage of every turn. Token counts arrive
+ *  later from agy's usage frames; `usage.cost` starts at zero and is priced
+ *  with the model's own `cost` (e.g. pi's `modelOverrides.<id>.cost`) each
+ *  time those counts land, so a zero-priced model stays zero. */
 function zeroUsage(): Usage {
 	return {
 		input: 0,
@@ -747,6 +750,8 @@ export interface BlockState {
 	textIdx: number | null;
 	thinkingIdx: number | null;
 	started: boolean;
+	/** Model the turn runs on; its `cost` prices reported usage. */
+	model?: Model<Api>;
 }
 
 export interface NativeDisplayEvent {
@@ -1799,6 +1804,7 @@ export function consumeActivity(
 			return "continue";
 		case "usage":
 			toPiUsage(activity.usage, partial.usage);
+			if (blocks.model) calculateCost(blocks.model, partial.usage);
 			return "continue";
 		case "tool_start":
 			// Transient status while Antigravity executes; no Pi tool call or
@@ -1964,7 +1970,7 @@ async function runTurnDriver(
 	deps: DriverDeps,
 ): Promise<void> {
 	const partial = newAssistant(model);
-	const blocks: BlockState = { partial, textIdx: null, thinkingIdx: null, started: false };
+	const blocks: BlockState = { partial, textIdx: null, thinkingIdx: null, started: false, model };
 
 	const cwd = (options as { cwd?: string } | undefined)?.cwd ?? process.cwd();
 	const key = sessionKey(options, cwd, deps.engine, deps.leanAgent === true);
